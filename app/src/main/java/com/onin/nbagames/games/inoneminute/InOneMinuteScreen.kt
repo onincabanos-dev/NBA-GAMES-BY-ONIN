@@ -27,38 +27,25 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val teamPlayers = mapOf(
-    "Atlanta Hawks" to listOf("Trae Young", "Dominique Wilkins", "Bob Pettit", "Dikembe Mutombo", "Joe Johnson", "Paul Millsap", "Al Horford", "Lou Hudson"),
-    "Boston Celtics" to listOf("Jayson Tatum", "Jaylen Brown", "Kyrie Irving", "Larry Bird", "Paul Pierce", "Kevin Garnett", "Bill Russell", "Ray Allen", "Robert Parish", "Rajon Rondo"),
-    "Brooklyn Nets" to listOf("Jason Kidd", "Vince Carter", "Kevin Durant", "Kyrie Irving", "James Harden", "Julius Erving", "Drazen Petrovic", "Brook Lopez"),
-    "Charlotte Hornets" to listOf("Kemba Walker", "Alonzo Mourning", "Larry Johnson", "Baron Davis", "Glen Rice", "Gerald Wallace", "Dell Curry"),
-    "Chicago Bulls" to listOf("Michael Jordan", "Scottie Pippen", "Derrick Rose", "Joakim Noah", "Dennis Rodman", "Toni Kukoc", "Jimmy Butler", "Luol Deng"),
-    "Cleveland Cavaliers" to listOf("LeBron James", "Kyrie Irving", "Kevin Love", "Mark Price", "Brad Daugherty", "Zydrunas Ilgauskas", "Donovan Mitchell"),
-    "Dallas Mavericks" to listOf("Dirk Nowitzki", "Luka Doncic", "Steve Nash", "Jason Kidd", "Michael Finley", "Jason Terry", "Tyson Chandler"),
-    "Denver Nuggets" to listOf("Nikola Jokic", "Carmelo Anthony", "Alex English", "David Thompson", "Chauncey Billups", "Jamal Murray", "Dikembe Mutombo"),
-    "Detroit Pistons" to listOf("Isiah Thomas", "Joe Dumars", "Ben Wallace", "Chauncey Billups", "Grant Hill", "Dennis Rodman", "Richard Hamilton"),
-    "Golden State Warriors" to listOf("Stephen Curry", "Klay Thompson", "Draymond Green", "Kevin Durant", "Wilt Chamberlain", "Rick Barry", "Chris Mullin", "Tim Hardaway"),
-    "Houston Rockets" to listOf("Hakeem Olajuwon", "James Harden", "Yao Ming", "Tracy McGrady", "Clyde Drexler", "Moses Malone", "Chris Paul", "Ralph Sampson"),
-    "Indiana Pacers" to listOf("Reggie Miller", "Paul George", "Rik Smits", "Jermaine O'Neal", "Danny Granger", "Victor Oladipo", "Tyrese Haliburton"),
-    "Los Angeles Clippers" to listOf("Chris Paul", "Blake Griffin", "DeAndre Jordan", "Kawhi Leonard", "Paul George", "Elton Brand", "Bob McAdoo"),
-    "Los Angeles Lakers" to listOf("Kobe Bryant", "Magic Johnson", "LeBron James", "Shaquille O'Neal", "Kareem Abdul-Jabbar", "Jerry West", "James Worthy", "Anthony Davis"),
-    "Memphis Grizzlies" to listOf("Ja Morant", "Marc Gasol", "Pau Gasol", "Zach Randolph", "Tony Allen", "Mike Conley", "Rudy Gay", "Shane Battier"),
-    "Miami Heat" to listOf("Dwyane Wade", "LeBron James", "Chris Bosh", "Alonzo Mourning", "Shaquille O'Neal", "Jimmy Butler", "Udonis Haslem", "Tim Hardaway"),
-    "Milwaukee Bucks" to listOf("Giannis Antetokounmpo", "Kareem Abdul-Jabbar", "Oscar Robertson", "Ray Allen", "Sidney Moncrief", "Khris Middleton", "Jrue Holiday"),
-    "Minnesota Timberwolves" to listOf("Kevin Garnett", "Karl-Anthony Towns", "Anthony Edwards", "Kevin Love", "Andrew Wiggins", "Sam Cassell", "Ricky Rubio"),
-    "New Orleans Pelicans" to listOf("Chris Paul", "Anthony Davis", "Zion Williamson", "Brandon Ingram", "David West", "Jrue Holiday", "Tyson Chandler"),
-    "New York Knicks" to listOf("Patrick Ewing", "Carmelo Anthony", "Walt Frazier", "Willis Reed", "Bernard King", "John Starks", "Amare Stoudemire"),
-    "Oklahoma City Thunder" to listOf("Kevin Durant", "Russell Westbrook", "James Harden", "Shai Gilgeous-Alexander", "Gary Payton", "Ray Allen", "Serge Ibaka"),
-    "Orlando Magic" to listOf("Shaquille O'Neal", "Dwight Howard", "Penny Hardaway", "Tracy McGrady", "Jameer Nelson", "Nikola Vucevic", "Franz Wagner"),
-    "Philadelphia 76ers" to listOf("Allen Iverson", "Joel Embiid", "Julius Erving", "Charles Barkley", "Moses Malone", "Dikembe Mutombo", "Andre Iguodala"),
-    "Phoenix Suns" to listOf("Steve Nash", "Charles Barkley", "Devin Booker", "Kevin Johnson", "Amare Stoudemire", "Shawn Marion", "Chris Paul"),
-    "Portland Trail Blazers" to listOf("Damian Lillard", "Clyde Drexler", "Brandon Roy", "LaMarcus Aldridge", "Bill Walton", "Rasheed Wallace", "Terry Porter"),
-    "Sacramento Kings" to listOf("Chris Webber", "Mitch Richmond", "Peja Stojakovic", "Vlade Divac", "De'Aaron Fox", "DeMarcus Cousins", "Oscar Robertson"),
-    "San Antonio Spurs" to listOf("Tim Duncan", "Tony Parker", "Manu Ginobili", "David Robinson", "Kawhi Leonard", "George Gervin", "Victor Wembanyama"),
-    "Toronto Raptors" to listOf("Vince Carter", "Kyle Lowry", "DeMar DeRozan", "Kawhi Leonard", "Chris Bosh", "Pascal Siakam", "Fred VanVleet"),
-    "Utah Jazz" to listOf("Karl Malone", "John Stockton", "Donovan Mitchell", "Rudy Gobert", "Pete Maravich", "Deron Williams", "Adrian Dantley"),
-    "Washington Wizards" to listOf("Wes Unseld", "John Wall", "Gilbert Arenas", "Bradley Beal", "Elvin Hayes", "Caron Butler", "Chris Webber")
-)
+private fun normalizePlayerName(value: String): String =
+    value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
+private fun loadFranchisePlayers(context: android.content.Context): Map<String, List<String>> {
+    return runCatching {
+        val json = context.assets.open("nba_franchise_players.json")
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val root = org.json.JSONObject(json)
+        buildMap {
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val team = keys.next()
+                val array = root.getJSONArray(team)
+                put(team, (0 until array.length()).map { array.getString(it) })
+            }
+        }
+    }.getOrDefault(emptyMap())
+}
+
 
 @Composable
 fun InOneMinuteScreen(onBack: () -> Unit) {
@@ -76,6 +63,10 @@ fun InOneMinuteScreen(onBack: () -> Unit) {
     val cpuScore = remember { mutableStateOf(0) }
 
     fun startTurn(index: Int = 0) {
+        if (!databaseReady) {
+            page.value = "database_error"
+            return
+        }
         team.value = teamPlayers.keys.random()
         seconds.value = 60
         entry.value = ""
@@ -88,23 +79,21 @@ fun InOneMinuteScreen(onBack: () -> Unit) {
     fun submitAnswer() {
         val raw = entry.value.trim()
         if (raw.isBlank()) return
-        val normalized = raw.lowercase(Locale.ROOT).replace(Regex("[^a-z]"), "")
-        val valid = teamPlayers[team.value].orEmpty().any { full ->
-            val parts = full.lowercase(Locale.ROOT).split(" ")
-            parts.any { it.replace(Regex("[^a-z]"), "") == normalized } ||
-                full.lowercase(Locale.ROOT).replace(Regex("[^a-z]"), "") == normalized
+        val normalized = normalizePlayerName(raw)
+        val roster = teamPlayers[team.value].orEmpty()
+        val exactFullName = roster.firstOrNull { normalizePlayerName(it) == normalized }
+        val surnameMatches = roster.filter {
+            normalizePlayerName(it.substringAfterLast(" ")) == normalized
         }
-        val alreadyUsed = answers.any { it.equals(raw, ignoreCase = true) ||
-            it.lowercase(Locale.ROOT).replace(Regex("[^a-z]"), "") == normalized }
+        val alreadyNamed = exactFullName?.let { it in answers } == true ||
+            (exactFullName == null && surnameMatches.isNotEmpty() && surnameMatches.all { it in answers })
+        val matchedPlayer = exactFullName?.takeIf { it !in answers }
+            ?: surnameMatches.firstOrNull { it !in answers }
         feedback.value = when {
-            alreadyUsed -> "Already named!"
-            !valid -> "Not in this team's player list."
+            alreadyNamed -> "Already named!"
+            matchedPlayer == null -> "Not in this team's all-time player list."
             else -> {
-                val fullName = teamPlayers[team.value].orEmpty().first { full ->
-                    full.lowercase(Locale.ROOT).split(" ").any { it.replace(Regex("[^a-z]"), "") == normalized } ||
-                        full.lowercase(Locale.ROOT).replace(Regex("[^a-z]"), "") == normalized
-                }
-                answers.add(fullName)
+                answers.add(matchedPlayer)
                 "Correct! +1 point"
             }
         }
@@ -138,9 +127,10 @@ fun InOneMinuteScreen(onBack: () -> Unit) {
             when (page.value) {
                 "menu" -> {
                     Text("HOW MANY NBA PLAYERS CAN YOU NAME IN 60 SECONDS?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Button(onClick = { mode.value = "solo"; startTurn() }, modifier = Modifier.fillMaxWidth()) { Text("SOLO MODE") }
-                    Button(onClick = { mode.value = "cpu"; startTurn() }, modifier = Modifier.fillMaxWidth()) { Text("VS CPU") }
-                    OutlinedButton(onClick = { mode.value = "local"; page.value = "setup" }, modifier = Modifier.fillMaxWidth()) { Text("LOCAL MULTIPLAYER") }
+                    Text(if (databaseReady) "ALL-TIME DATABASE • 30/30 TEAMS" else "ALL-TIME DATABASE NOT READY • 0/30 TEAMS", color = if (databaseReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Button(onClick = { mode.value = "solo"; startTurn() }, enabled = databaseReady, modifier = Modifier.fillMaxWidth()) { Text("SOLO MODE") }
+                    Button(onClick = { mode.value = "cpu"; startTurn() }, enabled = databaseReady, modifier = Modifier.fillMaxWidth()) { Text("VS CPU") }
+                    OutlinedButton(onClick = { mode.value = "local"; page.value = "setup" }, enabled = databaseReady, modifier = Modifier.fillMaxWidth()) { Text("LOCAL MULTIPLAYER") }
                     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO HOME") }
                 }
                 "setup" -> {
@@ -155,7 +145,12 @@ fun InOneMinuteScreen(onBack: () -> Unit) {
                     (0 until playerCount.value).forEach { i ->
                         TextField(value = playerNames[i], onValueChange = { playerNames[i] = it }, label = { Text("Player ${i + 1}") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     }
-                    Button(onClick = { scores.clear(); repeat(playerCount.value) { scores.add(0) }; startTurn(0) }, modifier = Modifier.fillMaxWidth()) { Text("START MATCH") }
+                    Button(onClick = { scores.clear(); repeat(playerCount.value) { scores.add(0) }; startTurn(0) }, enabled = databaseReady, modifier = Modifier.fillMaxWidth()) { Text("START MATCH") }
+                    OutlinedButton(onClick = { page.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
+                }
+                "database_error" -> {
+                    Text("ALL-TIME DATABASE UNAVAILABLE", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Black)
+                    Text("The game needs the complete 30-team franchise database. No limited sample list will be used.")
                     OutlinedButton(onClick = { page.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
                 }
                 "playing" -> {
