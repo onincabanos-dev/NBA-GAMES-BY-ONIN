@@ -46,6 +46,9 @@ private val careerDifficulties = listOf("EASY", "MEDIUM", "HARD", "IMPOSSIBLE")
 fun CareerPathBattleScreen(onBack: () -> Unit) {
     val mode = remember { mutableStateOf("menu") }
     val difficulty = remember { mutableStateOf("EASY") }
+    val selectedMode = remember { mutableStateOf("SOLO") }
+    val cpuScore = remember { mutableStateOf(0) }
+    val cpuOrder = remember { mutableStateListOf<String>() }
     val current = remember { mutableStateOf<CareerPlayer?>(null) }
     val orderedTeams = remember { mutableStateListOf<String>() }
     val submitted = remember { mutableStateOf(false) }
@@ -57,6 +60,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
     fun startGame(level: String) {
         difficulty.value = level
         score.value = 0
+        cpuScore.value = 0
         round.value = 1
         mode.value = "playing"
         val player = careerPlayers.filter { it.teams.size >= when (level) {
@@ -68,6 +72,8 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
         current.value = player
         orderedTeams.clear()
         orderedTeams.addAll(player.teams.shuffled())
+        cpuOrder.clear()
+        cpuOrder.addAll(if (level == "IMPOSSIBLE") player.teams else player.teams.shuffled())
         submitted.value = false
     }
 
@@ -88,6 +94,8 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
         current.value = player
         orderedTeams.clear()
         orderedTeams.addAll(player.teams.shuffled())
+        cpuOrder.clear()
+        cpuOrder.addAll(if (difficulty.value == "IMPOSSIBLE") player.teams else player.teams.shuffled())
         submitted.value = false
     }
 
@@ -100,17 +108,21 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
             when (mode.value) {
                 "menu" -> {
                     Text("PUT THE CAREER TEAMS IN THE CORRECT CHRONOLOGICAL ORDER.", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("SOLO MODE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Choose your difficulty:")
-                    careerDifficulties.forEach { level ->
-                        Button(onClick = { startGame(level) }, modifier = Modifier.fillMaxWidth()) { Text(level) }
-                    }
+                    Text("SELECT GAME MODE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Button(onClick = { selectedMode.value = "SOLO"; mode.value = "difficulty" }, modifier = Modifier.fillMaxWidth()) { Text("SOLO MODE") }
+                    Button(onClick = { selectedMode.value = "VS CPU"; mode.value = "difficulty" }, modifier = Modifier.fillMaxWidth()) { Text("VS CPU") }
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO HOME") }
                 }
+                "difficulty" -> {
+                    Text("${selectedMode.value} MODE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Choose your difficulty:")
+                    careerDifficulties.forEach { level -> Button(onClick = { startGame(level) }, modifier = Modifier.fillMaxWidth()) { Text(level) } }
+                    OutlinedButton(onClick = { mode.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
+                }
                 "playing" -> {
                     val player = current.value
-                    Text("SOLO • ${difficulty.value}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("${selectedMode.value} • ${difficulty.value}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("ROUND ${round.value} OF $totalRounds", fontWeight = FontWeight.Bold)
                     Text("WHOSE CAREER PATH?", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(player?.name ?: "", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
@@ -148,6 +160,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                         Button(onClick = {
                             val correct = player?.teams ?: emptyList()
                             score.value += orderedTeams.indices.count { orderedTeams[it] == correct[it] }
+                            if (selectedMode.value == "VS CPU") cpuScore.value += cpuOrder.indices.count { cpuOrder[it] == correct[it] }
                             maxScore.value += correct.size
                             submitted.value = true
                         }, modifier = Modifier.fillMaxWidth()) { Text("SUBMIT ANSWER") }
@@ -157,6 +170,11 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                                 Text("CORRECT CAREER ORDER", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
                                 player?.teams?.forEachIndexed { index, team -> Text("${index + 1}. $team") }
                                 Text("YOUR SCORE THIS ROUND: ${orderedTeams.indices.count { orderedTeams[it] == (player?.teams?.getOrNull(it) ?: "") }} / ${orderedTeams.size}", fontWeight = FontWeight.Bold)
+                                if (selectedMode.value == "VS CPU") {
+                                    Text("CPU'S ORDER", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                                    cpuOrder.forEachIndexed { index, team -> Text("${index + 1}. $team") }
+                                    Text("CPU SCORE THIS ROUND: ${cpuOrder.indices.count { cpuOrder[it] == (player?.teams?.getOrNull(it) ?: "") }} / ${cpuOrder.size}", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                         Button(onClick = { nextRound() }, modifier = Modifier.fillMaxWidth()) {
@@ -169,10 +187,14 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                     Text("GAME COMPLETE", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
                     Text("FINAL SCORE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("${score.value} / ${careerPlayers.filter { it.teams.size >= when (difficulty.value) { "EASY" -> 3; "MEDIUM" -> 4; "HARD" -> 5; else -> 6 } }.take(totalRounds).sumOf { it.teams.size }}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
+                    if (selectedMode.value == "VS CPU") {
+                        Text("CPU SCORE: ${cpuScore.value} / ${maxScore.value}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(if (score.value > cpuScore.value) "YOU WIN!" else if (score.value < cpuScore.value) "CPU WINS!" else "IT'S A TIE!")
+                    }
                     Text("Difficulty: ${difficulty.value}")
                     Spacer(Modifier.weight(1f))
                     Button(onClick = { startGame(difficulty.value) }, modifier = Modifier.fillMaxWidth()) { Text("PLAY AGAIN") }
-                    OutlinedButton(onClick = { mode.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO DIFFICULTY") }
+                    OutlinedButton(onClick = { mode.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO GAME MODES") }
                 }
             }
         }
