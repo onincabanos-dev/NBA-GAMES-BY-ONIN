@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,9 @@ private fun loadFranchisePlayers(context: android.content.Context): Map<String, 
 
 @Composable
 fun InOneMinuteScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val teamPlayers = remember(context) { loadFranchisePlayers(context) }
+    val databaseReady = teamPlayers.size == 30 && teamPlayers.values.all { it.isNotEmpty() }
     val page = remember { mutableStateOf("menu") }
     val mode = remember { mutableStateOf("solo") }
     val team = remember { mutableStateOf("") }
