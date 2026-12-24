@@ -49,7 +49,8 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
     val current = remember { mutableStateOf<CareerPlayer?>(null) }
     val orderedTeams = remember { mutableStateListOf<String>() }
     val submitted = remember { mutableStateOf(false) }
-    val score = remember { mutableStateOf(0) }\n    val maxScore = remember { mutableStateOf(0) }
+    val score = remember { mutableStateOf(0) }
+    val maxScore = remember { mutableStateOf(0) }
     val round = remember { mutableStateOf(1) }
     val totalRounds = 5
 
@@ -146,7 +147,8 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                         }
                         Button(onClick = {
                             val correct = player?.teams ?: emptyList()
-                            score.value += orderedTeams.indices.count { orderedTeams[it] == correct[it] }\n                            maxScore.value += correct.size
+                            score.value += orderedTeams.indices.count { orderedTeams[it] == correct[it] }
+                            maxScore.value += correct.size
                             submitted.value = true
                         }, modifier = Modifier.fillMaxWidth()) { Text("SUBMIT ANSWER") }
                     } else {
