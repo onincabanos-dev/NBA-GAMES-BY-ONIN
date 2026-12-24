@@ -42,6 +42,33 @@ private val careerPlayers = listOf(
 
 private val careerDifficulties = listOf("EASY", "MEDIUM", "HARD", "IMPOSSIBLE")
 
+private fun generateCpuOrder(correct: List<String>, level: String): List<String> {
+    val result = correct.toMutableList()
+    when (level) {
+        "EASY" -> return result.shuffled()
+        "MEDIUM" -> {
+            if (result.size > 1) {
+                val a = (0 until result.size).random()
+                var b = (0 until result.size).random()
+                while (a == b) b = (0 until result.size).random()
+                val temp = result[a]
+                result[a] = result[b]
+                result[b] = temp
+            }
+        }
+        "HARD" -> {
+            if (result.size > 1) {
+                val a = (0 until result.size - 1).random()
+                val temp = result[a]
+                result[a] = result[a + 1]
+                result[a + 1] = temp
+            }
+        }
+        else -> return result
+    }
+    return result
+}
+
 @Composable
 fun CareerPathBattleScreen(onBack: () -> Unit) {
     val mode = remember { mutableStateOf("menu") }
@@ -60,6 +87,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
     fun startGame(level: String) {
         difficulty.value = level
         score.value = 0
+        maxScore.value = 0
         cpuScore.value = 0
         round.value = 1
         mode.value = "playing"
@@ -73,7 +101,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
         orderedTeams.clear()
         orderedTeams.addAll(player.teams.shuffled())
         cpuOrder.clear()
-        cpuOrder.addAll(if (level == "IMPOSSIBLE") player.teams else player.teams.shuffled())
+        cpuOrder.addAll(generateCpuOrder(player.teams, level))
         submitted.value = false
     }
 
@@ -95,7 +123,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
         orderedTeams.clear()
         orderedTeams.addAll(player.teams.shuffled())
         cpuOrder.clear()
-        cpuOrder.addAll(if (difficulty.value == "IMPOSSIBLE") player.teams else player.teams.shuffled())
+        cpuOrder.addAll(generateCpuOrder(player.teams, difficulty.value))
         submitted.value = false
     }
 
@@ -186,7 +214,7 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                 "finished" -> {
                     Text("GAME COMPLETE", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
                     Text("FINAL SCORE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("${score.value} / ${careerPlayers.filter { it.teams.size >= when (difficulty.value) { "EASY" -> 3; "MEDIUM" -> 4; "HARD" -> 5; else -> 6 } }.take(totalRounds).sumOf { it.teams.size }}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
+                    Text("${score.value} / ${maxScore.value}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
                     if (selectedMode.value == "VS CPU") {
                         Text("CPU SCORE: ${cpuScore.value} / ${maxScore.value}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text(if (score.value > cpuScore.value) "YOU WIN!" else if (score.value < cpuScore.value) "CPU WINS!" else "IT'S A TIE!")
