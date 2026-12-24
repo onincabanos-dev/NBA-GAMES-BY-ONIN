@@ -53,9 +53,12 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
     val isTieBreak = remember { mutableStateOf(false) }
     val finalGuess = remember { mutableStateOf("") }
     val resultText = remember { mutableStateOf("") }
+    val lastImposterIndex = remember { mutableStateOf<Int?>(null) }
 
     fun beginGame() {
-        val imposterIndex = Random.nextInt(playerCount.value)
+        val eligibleImposters = (0 until playerCount.value).filter { it != lastImposterIndex.value }
+        val imposterIndex = eligibleImposters.random()
+        lastImposterIndex.value = imposterIndex
         val commonWord = nbaWords.random()
         val differentWord = nbaWords.filterNot { it == commonWord }.random()
         players.value = List(playerCount.value) { index ->
