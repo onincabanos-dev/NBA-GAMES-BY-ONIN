@@ -37,6 +37,7 @@ private val cpuClues = listOf(
 @Composable
 fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
     val page = remember { mutableStateOf("setup") }
+    val difficulty = remember { mutableStateOf("Medium") }
     val commonWord = remember { mutableStateOf("") }
     val words = remember { mutableStateOf(emptyList<String>()) }
     val imposterIndex = remember { mutableStateOf(-1) }
@@ -53,7 +54,14 @@ fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
         commonWord.value = common
         imposterIndex.value = impostor
         words.value = List(3) { index -> if (index == impostor) different else common }
-        cpuCluesForRound.value = List(2) { cpuClues.random() }
+        cpuCluesForRound.value = List(2) { cpuIndex ->
+            val actualIndex = cpuIndex + 1
+            if (actualIndex == impostor) {
+                listOf("I have watched this player for years.", "A well-known NBA star.", "This player has had some big moments.").random()
+            } else {
+                listOf("This player is known for their scoring.", "You can recognize this player's style on the court.", "This player has played at a high level for years.").random()
+            }
+        }
         playerClue.value = ""
         finalGuess.value = ""
         result.value = ""
@@ -67,16 +75,21 @@ fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
 
     fun resolveVote(playerVote: Int) {
         // Player is index 0; CPUs are indices 1 and 2.
-        val cpu1Vote = if (imposterIndex.value == 1) {
-            if (Random.nextBoolean()) 0 else 2
-        } else {
-            listOf(0, 2).random()
+        fun cpuVote(voter: Int): Int {
+            val options = (0..2).filter { it != voter }
+            if (voter != imposterIndex.value) {
+                val accuracy = when (difficulty.value) {
+                    "Easy" -> 20
+                    "Medium" -> 45
+                    "Hard" -> 70
+                    else -> 90
+                }
+                if (Random.nextInt(100) < accuracy) return imposterIndex.value
+            }
+            return options.filterNot { it == imposterIndex.value }.ifEmpty { options }.random()
         }
-        val cpu2Vote = if (imposterIndex.value == 2) {
-            if (Random.nextBoolean()) 0 else 1
-        } else {
-            listOf(0, 1).random()
-        }
+        val cpu1Vote = cpuVote(1)
+        val cpu2Vote = cpuVote(2)
         val votes = listOf(playerVote, cpu1Vote, cpu2Vote)
         val counts = votes.groupingBy { it }.eachCount()
         val highest = counts.values.maxOrNull() ?: 0
@@ -116,6 +129,15 @@ fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
                     Text(if (soloMode) "SOLO MODE" else "VS CPU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text(if (soloMode) "You are a regular player. Find the imposter among two CPU opponents." else "Play against two CPU opponents. Your role is randomized every round.")
                     Text(if (soloMode) "The imposter is always one of the CPUs." else "Sometimes you're a regular player. Sometimes you're the imposter.")
+                    Text("CPU DIFFICULTY", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    listOf("Easy", "Medium", "Hard", "Impossible").forEach { level ->
+                        if (difficulty.value == level) {
+                            Button(onClick = { difficulty.value = level }, modifier = Modifier.fillMaxWidth()) { Text(level.uppercase()) }
+                        } else {
+                            OutlinedButton(onClick = { difficulty.value = level }, modifier = Modifier.fillMaxWidth()) { Text(level.uppercase()) }
+                        }
+                    }
+                    Text("Selected: ${difficulty.value}")
                     Button(onClick = { startRound() }, modifier = Modifier.fillMaxWidth()) {
                         Text("START GAME")
                     }
@@ -135,6 +157,7 @@ fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text("Read the CPU clues, then decide who seems suspicious.")
+                    Text("Difficulty: ${difficulty.value}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = { page.value = "vote" }, modifier = Modifier.fillMaxWidth()) {
                         Text("CONTINUE TO VOTING")
                     }
