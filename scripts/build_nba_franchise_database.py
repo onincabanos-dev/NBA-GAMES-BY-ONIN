@@ -129,7 +129,7 @@ def main():
             reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline=""))
             for row in reader:
                 person_id = get_field(row, "personId", "playerId", "PERSON_ID")
-                team_id = get_field(row, "teamId", "TEAM_ID")
+                team_id = get_field(row, "playerteamId", "player_team_id", "teamId", "TEAM_ID")
                 if not person_id or not team_id:
                     continue
                 team = team_by_id.get(str(team_id).strip())
