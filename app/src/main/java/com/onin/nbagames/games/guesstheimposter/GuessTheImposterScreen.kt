@@ -39,7 +39,7 @@ private val nbaWords = listOf(
 )
 
 @Composable
-fun GuessTheImposterScreen(onBack: () -> Unit) {
+private fun LocalGuessTheImposterScreen(onBack: () -> Unit) {
     val page = remember { mutableStateOf("setup") }
     val playerCount = remember { mutableStateOf(3) }
     val playerNames = remember { mutableStateListOf("Player 1", "Player 2", "Player 3", "Player 4") }
@@ -281,5 +281,33 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+fun GuessTheImposterScreen(onBack: () -> Unit) {
+    val mode = remember { mutableStateOf("menu") }
+    when (mode.value) {
+        "menu" -> Scaffold { padding ->
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("GUESS THE IMPOSTER", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Text("CHOOSE GAME MODE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Button(onClick = { mode.value = "cpu" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("VS CPU")
+                }
+                OutlinedButton(onClick = { mode.value = "local" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("LOCAL MULTIPLAYER")
+                }
+                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                    Text("BACK TO HOME")
+                }
+            }
+        }
+        "cpu" -> VsCpuImposterScreen(onBack = { mode.value = "menu" })
+        else -> LocalGuessTheImposterScreen(onBack = { mode.value = "menu" })
     }
 }
