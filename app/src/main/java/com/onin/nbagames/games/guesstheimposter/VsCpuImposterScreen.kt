@@ -35,7 +35,7 @@ private val cpuClues = listOf(
 )
 
 @Composable
-fun VsCpuImposterScreen(onBack: () -> Unit) {
+fun VsCpuImposterScreen(onBack: () -> Unit, soloMode: Boolean = false) {
     val page = remember { mutableStateOf("setup") }
     val commonWord = remember { mutableStateOf("") }
     val words = remember { mutableStateOf(emptyList<String>()) }
@@ -49,7 +49,7 @@ fun VsCpuImposterScreen(onBack: () -> Unit) {
     fun startRound() {
         val common = cpuNbaWords.random()
         val different = cpuNbaWords.filterNot { it == common }.random()
-        val impostor = Random.nextInt(3)
+        val impostor = if (soloMode) Random.nextInt(1, 3) else Random.nextInt(3)
         commonWord.value = common
         imposterIndex.value = impostor
         words.value = List(3) { index -> if (index == impostor) different else common }
@@ -113,9 +113,9 @@ fun VsCpuImposterScreen(onBack: () -> Unit) {
             Text("GUESS THE IMPOSTER", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
             when (page.value) {
                 "setup" -> {
-                    Text("VS CPU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Play against two CPU opponents. Your role is randomized every round.")
-                    Text("Sometimes you're a regular player. Sometimes you're the imposter.")
+                    Text(if (soloMode) "SOLO MODE" else "VS CPU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(if (soloMode) "You are a regular player. Find the imposter among two CPU opponents." else "Play against two CPU opponents. Your role is randomized every round.")
+                    Text(if (soloMode) "The imposter is always one of the CPUs." else "Sometimes you're a regular player. Sometimes you're the imposter.")
                     Button(onClick = { startRound() }, modifier = Modifier.fillMaxWidth()) {
                         Text("START GAME")
                     }
