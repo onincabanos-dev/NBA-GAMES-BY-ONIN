@@ -296,6 +296,9 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
             ) {
                 Text("GUESS THE IMPOSTER", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Text("CHOOSE GAME MODE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Button(onClick = { mode.value = "solo" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("SOLO MODE")
+                }
                 Button(onClick = { mode.value = "cpu" }, modifier = Modifier.fillMaxWidth()) {
                     Text("VS CPU")
                 }
@@ -307,7 +310,8 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                 }
             }
         }
-        "cpu" -> VsCpuImposterScreen(onBack = { mode.value = "menu" })
+        "solo" -> VsCpuImposterScreen(onBack = { mode.value = "menu" }, soloMode = true)
+        "cpu" -> VsCpuImposterScreen(onBack = { mode.value = "menu" }, soloMode = false)
         else -> LocalGuessTheImposterScreen(onBack = { mode.value = "menu" })
     }
 }
