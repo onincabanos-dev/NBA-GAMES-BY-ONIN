@@ -5,6 +5,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 
 TEAMS = {
     "Atlanta Hawks": 1610612737,
@@ -56,10 +57,10 @@ def fetch_team(team_name, team_id):
         "x-nba-stats-token": "true",
     }
     last_error = None
-    for attempt in range(5):
+    for attempt in range(8):
         try:
             request = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(request, timeout=35) as response:
+            with urllib.request.urlopen(request, timeout=90) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             result_sets = payload.get("resultSets") or payload.get("resultSet")
             if isinstance(result_sets, dict):
@@ -76,7 +77,7 @@ def fetch_team(team_name, team_id):
         except Exception as error:
             last_error = error
             print(f"{team_name}: attempt {attempt + 1}/5 failed: {error}", flush=True)
-            time.sleep(2 + attempt * 2)
+            time.sleep(min(10 + attempt * 5, 45))
     raise RuntimeError(f"Could not retrieve {team_name}: {last_error}")
 
 def main():
@@ -86,7 +87,7 @@ def main():
     for index, (team_name, team_id) in enumerate(TEAMS.items(), start=1):
         database[team_name] = fetch_team(team_name, team_id)
         print(f"[{index}/30] {team_name}: {len(database[team_name])} players", flush=True)
-        time.sleep(1.0)
+        time.sleep(3.0)
     if len(database) != 30 or any(not players for players in database.values()):
         raise RuntimeError("Database validation failed: expected 30 non-empty team lists")
     with open(output, "w", encoding="utf-8") as file:
