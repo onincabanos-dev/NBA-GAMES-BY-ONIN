@@ -9,7 +9,7 @@ object GameCatalog {
         GameInfo("GUESS THE IMPOSTER", Routes.IMPOSTER),
         GameInfo("SIX BOXES: NBA DRAFT", Routes.SIX_BOXES),
         GameInfo("NBA CAREER PATH BATTLE", Routes.CAREER_PATH),
-        GameInfo("NBA PUZZLE BATTLE", Routes.PUZZLE),
+        GameInfo("NBA IN ONE MINUTE", Routes.IN_ONE_MINUTE),
         GameInfo("NBA MEMORY BATTLE", Routes.MEMORY),
     )
 }
