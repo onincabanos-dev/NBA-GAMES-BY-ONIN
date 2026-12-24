@@ -139,8 +139,14 @@ fun CareerPathBattleScreen(onBack: () -> Unit) {
                     Text("SELECT GAME MODE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Button(onClick = { selectedMode.value = "SOLO"; mode.value = "difficulty" }, modifier = Modifier.fillMaxWidth()) { Text("SOLO MODE") }
                     Button(onClick = { selectedMode.value = "VS CPU"; mode.value = "difficulty" }, modifier = Modifier.fillMaxWidth()) { Text("VS CPU") }
+                    Button(onClick = { mode.value = "local_setup" }, modifier = Modifier.fillMaxWidth()) { Text("LOCAL MULTIPLAYER") }
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO HOME") }
+                }
+                "local_setup" -> {
+                    Text("LOCAL MULTIPLAYER", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Local multiplayer setup is coming next.")
+                    OutlinedButton(onClick = { mode.value = "menu" }, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
                 }
                 "difficulty" -> {
                     Text("${selectedMode.value} MODE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
