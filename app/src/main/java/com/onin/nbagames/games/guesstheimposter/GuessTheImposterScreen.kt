@@ -1,10 +1,5 @@
 package com.onin.nbagames.games.guesstheimposter
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -124,12 +118,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.Black
             )
 
-            AnimatedContent(
-                targetState = page.value,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "imposter_screen_transition"
-            ) { screen ->
-            when (screen) {
+            when (page.value) {
                 "setup" -> {
                     Text("LOCAL MULTIPLAYER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("Pass the phone around. Each player gets a secret NBA player name.")
@@ -167,20 +156,17 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                     Text("SECRET WORD • PLAYER ${revealIndex.value + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("Keep your word secret. Only the current player should look.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Card(
-                        modifier = Modifier.fillMaxWidth().animateContentSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(player.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(18.dp))
-                            AnimatedVisibility(visible = revealVisible.value, enter = fadeIn(), exit = fadeOut()) {
+                            if (revealVisible.value) {
                                 Text(player.word, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                            }
-                            AnimatedVisibility(visible = !revealVisible.value, enter = fadeIn(), exit = fadeOut()) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Pass the phone to ${player.name}.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                                    Text("Tap when you're ready to reveal your word.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                                }
+                            } else {
+                                Text("Pass the phone to ${player.name}.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                                Text("Tap when you're ready to reveal your word.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -290,7 +276,6 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                         Text("BACK TO HOME")
                     }
                 }
-            }
             }
         }
     }
