@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
-"""Build the offline NBA franchise player database from historical box scores.
+"""Build the offline all-time NBA franchise player database.
 
-Source: Eoin Moore's public Kaggle historical NBA box-score dataset (1947+).
-This avoids the frequently blocked NBA Stats API and records actual player/team stints.
+Uses NBA Stats' FranchisePlayers endpoint, which returns player totals by
+franchise. Franchise IDs preserve historical team identity across relocations
+and name changes. Each team's response is cached independently so a transient
+network failure does not discard completed downloads.
 """
-import csv
 import json
-import os
-import tempfile
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
-import zipfile
 from pathlib import Path
 
-DATASET_URL = "https://www.kaggle.com/api/v1/datasets/download/eoinamoore/historical-nba-data-and-player-box-scores"
 OUTPUT = Path("app/src/main/assets/nba_franchise_players.json")
-CACHE = Path(".cache/nba-historical-dataset.zip")
+CACHE_DIR = Path(".cache/franchise_players")
 
-# NBA franchise IDs are stable across their historical names and relocations.
 TEAMS = {
     "Atlanta Hawks": 1610612737,
     "Boston Celtics": 1610612738,
@@ -51,119 +49,105 @@ TEAMS = {
     "Washington Wizards": 1610612764,
 }
 
-def norm_key(value):
-    return "".join(ch.lower() for ch in (value or "") if ch.isalnum())
+BASE_URL = "https://stats.nba.com/stats/franchiseplayers"
 
-def get_field(row, *names):
-    indexed = {norm_key(k): v for k, v in row.items() if k}
-    for name in names:
-        value = indexed.get(norm_key(name))
-        if value is not None:
-            return value
-    return None
+def fetch_team(team_name, team_id):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_file = CACHE_DIR / f"{team_id}.json"
+    if cache_file.exists():
+        try:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+            if cached.get("team_id") == team_id and cached.get("players"):
+                print(f"Using cached {team_name}: {len(cached['players'])} players", flush=True)
+                return cached["players"]
+        except (OSError, ValueError):
+            cache_file.unlink(missing_ok=True)
 
-def download_dataset():
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    if CACHE.exists() and CACHE.stat().st_size > 1_000_000:
-        print(f"Using cached Kaggle archive ({CACHE.stat().st_size // 1_000_000} MB)", flush=True)
-        return
-    tmp = CACHE.with_suffix(".tmp")
+    params = urllib.parse.urlencode({
+        "LeagueID": "00",
+        "PerMode": "Totals",
+        "SeasonType": "Regular Season",
+        "TeamID": str(team_id),
+    })
+    url = f"{BASE_URL}?{params}"
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; NBA-Games-By-Onin/1.0)",
-        "Accept": "application/zip,application/octet-stream,*/*",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Origin": "https://www.nba.com",
+        "Referer": "https://www.nba.com/",
+        "x-nba-stats-origin": "stats",
+        "x-nba-stats-token": "true",
+        "Connection": "keep-alive",
     }
     last_error = None
-    for attempt in range(1, 4):
+    for attempt in range(1, 6):
         try:
-            print(f"Downloading public historical NBA dataset (attempt {attempt}/3)...", flush=True)
-            request = urllib.request.Request(DATASET_URL, headers=headers)
-            with urllib.request.urlopen(request, timeout=180) as response, open(tmp, "wb") as out:
-                while True:
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    out.write(chunk)
-            if tmp.stat().st_size < 1_000_000:
-                raise RuntimeError("Kaggle download was unexpectedly small; expected dataset ZIP")
-            with zipfile.ZipFile(tmp) as archive:
-                bad = archive.testzip()
-                if bad:
-                    raise RuntimeError(f"Corrupt ZIP member: {bad}")
-            tmp.replace(CACHE)
-            print(f"Dataset downloaded: {CACHE.stat().st_size // 1_000_000} MB", flush=True)
-            return
-        except Exception as error:
+            print(f"Fetching {team_name} ({team_id}), attempt {attempt}/5...", flush=True)
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=60) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            result_sets = payload.get("resultSets") or payload.get("resultSet")
+            if isinstance(result_sets, dict):
+                result_sets = [result_sets]
+            if not result_sets:
+                raise RuntimeError("NBA Stats response contains no resultSets")
+            dataset = next((item for item in result_sets
+                            if item.get("name") == "FranchisePlayers"), result_sets[0])
+            columns = dataset.get("headers", [])
+            rows = dataset.get("rowSet", [])
+            if not columns or not rows:
+                raise RuntimeError("NBA Stats returned an empty franchise player list")
+            name_index = columns.index("PLAYER") if "PLAYER" in columns else None
+            if name_index is None:
+                raise RuntimeError(f"Missing PLAYER column; received {columns}")
+            players = sorted({str(row[name_index]).strip() for row in rows
+                              if len(row) > name_index and str(row[name_index]).strip()})
+            if len(players) < 5:
+                raise RuntimeError(f"Suspiciously small result: {len(players)} players")
+            cache_file.write_text(json.dumps({
+                "team_id": team_id, "team": team_name, "players": players
+            }, ensure_ascii=False), encoding="utf-8")
+            print(f"Received {len(players)} players for {team_name}", flush=True)
+            return players
+        except (urllib.error.URLError, TimeoutError, ValueError, RuntimeError, OSError) as error:
             last_error = error
-            print(f"Dataset download failed: {error}", flush=True)
-            tmp.unlink(missing_ok=True)
-            if attempt < 3:
-                time.sleep(5 * attempt)
-    raise RuntimeError(f"Could not download historical NBA dataset: {last_error}")
-
-def open_csv_from_zip(archive, wanted_name):
-    match = next((name for name in archive.namelist()
-                  if Path(name).name.casefold() == wanted_name.casefold()), None)
-    if not match:
-        raise RuntimeError(f"{wanted_name} was not found in the public dataset archive")
-    return archive.open(match, "r")
+            print(f"{team_name} request failed: {error}", flush=True)
+            if attempt < 5:
+                time.sleep(min(5 * attempt, 20))
+    raise RuntimeError(f"Could not retrieve {team_name} after 5 attempts: {last_error}")
 
 def main():
-    download_dataset()
-    names_by_id = {}
-    with zipfile.ZipFile(CACHE) as archive:
-        with open_csv_from_zip(archive, "Players.csv") as raw:
-            import io
-            reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline=""))
-            for row in reader:
-                person_id = get_field(row, "personId", "playerId", "PERSON_ID")
-                first = (get_field(row, "firstName", "FIRST_NAME") or "").strip()
-                last = (get_field(row, "lastName", "LAST_NAME") or "").strip()
-                if person_id and (first or last):
-                    names_by_id[str(person_id).strip()] = " ".join(x for x in (first, last) if x)
+    database = {}
+    for team_name, team_id in TEAMS.items():
+        database[team_name] = fetch_team(team_name, team_id)
+        time.sleep(1.5)
 
-        database = {team: set() for team in TEAMS}
-        team_by_id = {str(team_id): name for name, team_id in TEAMS.items()}
-        rows_seen = 0
-        with open_csv_from_zip(archive, "PlayerStatistics.csv") as raw:
-            import io
-            reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline=""))
-            for row in reader:
-                person_id = get_field(row, "personId", "playerId", "PERSON_ID")
-                team_id = get_field(row, "playerteamId", "player_team_id", "teamId", "TEAM_ID")
-                if not person_id or not team_id:
-                    continue
-                team = team_by_id.get(str(team_id).strip())
-                name = names_by_id.get(str(person_id).strip())
-                if not team or not name:
-                    continue
-                minutes = get_field(row, "numMinutes", "minutes", "MIN")
-                # Ignore DNP / zero-minute records; accept actual appearances.
-                if minutes is not None:
-                    try:
-                        if float(str(minutes).strip() or "0") <= 0:
-                            continue
-                    except ValueError:
-                        # Some exports encode minutes as a duration string.
-                        if str(minutes).strip() in ("", "0", "0.0", "00:00"):
-                            continue
-                database[team].add(name)
-                rows_seen += 1
+    if len(database) != 30:
+        raise RuntimeError(f"Expected 30 franchises, got {len(database)}")
+    empty = [team for team, players in database.items() if not players]
+    if empty:
+        raise RuntimeError(f"Empty franchise lists: {empty}")
 
-    result = {team: sorted(players) for team, players in database.items()}
-    empty = [team for team, players in result.items() if not players]
-    if len(result) != 30 or empty:
-        raise RuntimeError(f"Validation failed: missing franchise data for {empty}")
-    knicks = {name.casefold() for name in result["New York Knicks"]}
-    required = ("jalen brunson", "og anunoby")
-    missing = [name for name in required if name not in knicks]
+    knicks = {name.casefold() for name in database["New York Knicks"]}
+    required = {"jalen brunson", "og anunoby"}
+    missing = required - knicks
     if missing:
-        raise RuntimeError(f"Knicks acceptance tests failed; missing: {missing}")
+        raise RuntimeError(f"Knicks acceptance tests failed: {sorted(missing)}")
+
+    # Franchise-specific history checks for relocated/name-changed franchises.
+    if not any("durant" in p.casefold() for p in database["Oklahoma City Thunder"]):
+        raise RuntimeError("Thunder history check failed: Kevin Durant not found")
+    if not any("jason kidd" in p.casefold() for p in database["Brooklyn Nets"]):
+        raise RuntimeError("Nets history check failed: Jason Kidd not found")
+
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT.open("w", encoding="utf-8") as file:
-        json.dump(result, file, ensure_ascii=False, separators=(",", ":"))
-    counts = {team: len(players) for team, players in result.items()}
-    print(f"Processed {rows_seen:,} player-team appearance rows.", flush=True)
-    print(f"Validated 30 franchises and Knicks tests (Brunson, Anunoby).", flush=True)
+    OUTPUT.write_text(json.dumps(database, ensure_ascii=False, separators=(",", ":")),
+                      encoding="utf-8")
+    counts = {team: len(players) for team, players in database.items()}
+    print(f"PASS: all 30 franchises returned player lists.", flush=True)
+    print("PASS: Knicks include Jalen Brunson and OG Anunoby.", flush=True)
+    print("PASS: relocation-history spot checks passed.", flush=True)
     print(f"Saved {sum(counts.values()):,} unique franchise-player entries.", flush=True)
     for team, count in counts.items():
         print(f"{team}: {count}", flush=True)
