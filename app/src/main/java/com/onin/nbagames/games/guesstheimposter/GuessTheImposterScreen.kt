@@ -44,6 +44,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
     val players = remember { mutableStateOf(emptyList<ImposterPlayer>()) }
     val alive = remember { mutableStateOf(emptyList<Int>()) }
     val revealIndex = remember { mutableStateOf(0) }
+    val revealVisible = remember { mutableStateOf(false) }
     val voterIndex = remember { mutableStateOf(0) }
     val votes = remember { mutableStateOf(emptyList<Int>()) }
     val tiedCandidates = remember { mutableStateOf(emptyList<Int>()) }
@@ -64,6 +65,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
         }
         alive.value = players.value.indices.toList()
         revealIndex.value = 0
+        revealVisible.value = false
         voterIndex.value = 0
         votes.value = emptyList()
         tiedCandidates.value = emptyList()
@@ -140,7 +142,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                 "reveal" -> {
                     val player = players.value[revealIndex.value]
                     Text("SECRET WORD • PLAYER ${revealIndex.value + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Make sure nobody else can see the screen.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Keep your word secret. Only the current player should look.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -148,20 +150,36 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(player.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(18.dp))
-                            Text(player.word, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                            if (revealVisible.value) {
+                                Text(player.word, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                            } else {
+                                Text("Pass the phone to ${player.name}.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                                Text("Tap when you're ready to reveal your word.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            }
                         }
                     }
                     Button(
                         onClick = {
-                            if (revealIndex.value < players.value.lastIndex) {
-                                revealIndex.value += 1
+                            if (!revealVisible.value) {
+                                revealVisible.value = true
                             } else {
-                                page.value = "discussion"
+                                revealVisible.value = false
+                                if (revealIndex.value < players.value.lastIndex) {
+                                    revealIndex.value += 1
+                                } else {
+                                    page.value = "discussion"
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (revealIndex.value < players.value.lastIndex) "HIDE & PASS" else "START DISCUSSION")
+                        Text(
+                            when {
+                                !revealVisible.value -> "REVEAL MY WORD"
+                                revealIndex.value < players.value.lastIndex -> "HIDE & PASS"
+                                else -> "HIDE & START DISCUSSION"
+                            }
+                        )
                     }
                 }
 
