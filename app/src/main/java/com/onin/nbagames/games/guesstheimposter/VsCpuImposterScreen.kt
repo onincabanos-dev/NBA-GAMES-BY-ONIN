@@ -2,11 +2,8 @@ package com.onin.nbagames.games.guesstheimposter
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -96,9 +93,9 @@ fun VsCpuImposterScreen(onBack: () -> Unit) {
             } else {
                 val cpuGuessedCorrectly = Random.nextInt(100) < 50
                 result.value = if (cpuGuessedCorrectly) {
-                    "THE IMPOSTER WINS! $imposterLabel guessed $${commonWord.value} correctly."
+                    "THE IMPOSTER WINS! $imposterLabel guessed ${commonWord.value} correctly."
                 } else {
-                    "YOU WIN! The CPU imposter was caught and missed the final guess. The answer was $${commonWord.value}."
+                    "YOU WIN! The CPU imposter was caught and missed the final guess. The answer was ${commonWord.value}."
                 }
                 page.value = "result"
             }
@@ -128,7 +125,7 @@ fun VsCpuImposterScreen(onBack: () -> Unit) {
                 }
                 "clues" -> {
                     Text("DISCUSSION & CLUES", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Your secret NBA player: " + if (imposterIndex.value == 0) words.value[0] else "Hidden from you")
+                    Text("Your secret NBA player: ${words.value[0]}")
                     Text("CPU 1: ${cpuCluesForRound.value.getOrElse(0) { "" }}")
                     Text("CPU 2: ${cpuCluesForRound.value.getOrElse(1) { "" }}")
                     TextField(
@@ -175,7 +172,7 @@ fun VsCpuImposterScreen(onBack: () -> Unit) {
                 "result" -> {
                     Text("ROUND COMPLETE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text(result.value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("The imposter was: $${imposterLabel.value}")
+                    Text("The imposter was: ${imposterLabel.value}")
                     Button(onClick = { page.value = "setup" }, modifier = Modifier.fillMaxWidth()) { Text("PLAY AGAIN") }
                     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO MODES") }
                 }
