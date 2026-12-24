@@ -6,8 +6,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.onin.nbagames.games.careerpathbattle.CareerPathBattleScreen
 import com.onin.nbagames.games.guesstheimposter.GuessTheImposterScreen
+import com.onin.nbagames.games.inoneminute.InOneMinuteScreen
 import com.onin.nbagames.games.memorybattle.MemoryBattleScreen
-import com.onin.nbagames.games.puzzlebattle.PuzzleBattleScreen
 import com.onin.nbagames.games.sixboxes.SixBoxesScreen
 import com.onin.nbagames.screens.HomeScreen
 
@@ -22,7 +22,7 @@ fun AppNavigation() {
         composable(Routes.IMPOSTER) { GuessTheImposterScreen(back) }
         composable(Routes.SIX_BOXES) { SixBoxesScreen(back) }
         composable(Routes.CAREER_PATH) { CareerPathBattleScreen(back) }
-        composable(Routes.PUZZLE) { PuzzleBattleScreen(back) }
+        composable(Routes.IN_ONE_MINUTE) { InOneMinuteScreen(back) }
         composable(Routes.MEMORY) { MemoryBattleScreen(back) }
     }
 }
