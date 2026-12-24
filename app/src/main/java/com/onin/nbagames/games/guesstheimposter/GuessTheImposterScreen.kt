@@ -1,5 +1,10 @@
 package com.onin.nbagames.games.guesstheimposter
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.animateContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -20,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +48,7 @@ private val nbaWords = listOf(
 fun GuessTheImposterScreen(onBack: () -> Unit) {
     val page = remember { mutableStateOf("setup") }
     val playerCount = remember { mutableStateOf(3) }
+    val playerNames = remember { mutableStateListOf("Player 1", "Player 2", "Player 3", "Player 4") }
     val players = remember { mutableStateOf(emptyList<ImposterPlayer>()) }
     val alive = remember { mutableStateOf(emptyList<Int>()) }
     val revealIndex = remember { mutableStateOf(0) }
@@ -58,7 +66,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
         val differentWord = nbaWords.filterNot { it == commonWord }.random()
         players.value = List(playerCount.value) { index ->
             ImposterPlayer(
-                name = "Player ${index + 1}",
+                name = playerNames[index].trim().ifBlank { "Player ${index + 1}" },
                 word = if (index == imposterIndex) differentWord else commonWord,
                 isImposter = index == imposterIndex
             )
@@ -116,7 +124,12 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.Black
             )
 
-            when (page.value) {
+            AnimatedContent(
+                targetState = page.value,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "imposter_screen_transition"
+            ) { screen ->
+            when (screen) {
                 "setup" -> {
                     Text("LOCAL MULTIPLAYER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("Pass the phone around. Each player gets a secret NBA player name.")
@@ -129,6 +142,16 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                                 OutlinedButton(onClick = { playerCount.value = count }) { Text("$count Players") }
                             }
                         }
+                    }
+                    Text("Player names", fontWeight = FontWeight.SemiBold)
+                    (0 until playerCount.value).forEach { index ->
+                        TextField(
+                            value = playerNames[index],
+                            onValueChange = { playerNames[index] = it },
+                            label = { Text("Player ${index + 1}") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { beginGame() }, modifier = Modifier.fillMaxWidth()) {
@@ -144,17 +167,20 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                     Text("SECRET WORD • PLAYER ${revealIndex.value + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text("Keep your word secret. Only the current player should look.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().animateContentSize(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(player.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(18.dp))
-                            if (revealVisible.value) {
+                            AnimatedVisibility(visible = revealVisible.value, enter = fadeIn(), exit = fadeOut()) {
                                 Text(player.word, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                            } else {
-                                Text("Pass the phone to ${player.name}.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                                Text("Tap when you're ready to reveal your word.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            }
+                            AnimatedVisibility(visible = !revealVisible.value, enter = fadeIn(), exit = fadeOut()) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Pass the phone to ${player.name}.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                                    Text("Tap when you're ready to reveal your word.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                }
                             }
                         }
                     }
@@ -264,6 +290,7 @@ fun GuessTheImposterScreen(onBack: () -> Unit) {
                         Text("BACK TO HOME")
                     }
                 }
+            }
             }
         }
     }
