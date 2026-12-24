@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -32,6 +32,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Generate all-time NBA franchise player database
+        timeout-minutes: 25
         run: python3 scripts/build_nba_franchise_database.py
 
       - name: Build debug APK
