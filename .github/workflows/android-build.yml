@@ -31,6 +31,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Generate all-time NBA franchise player database
+        run: python3 scripts/build_nba_franchise_database.py
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
